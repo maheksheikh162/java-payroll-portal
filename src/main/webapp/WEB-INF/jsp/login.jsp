@@ -50,8 +50,8 @@
         </form>
         <div class="hint">
             <strong>Demo Credentials:</strong><br>
-            • <b>Admin:</b> Password <code>admin123</code><br>
-            • <b>Employee:</b> ID <code>1</code> to <code>20</code> | Password <code>emp123</code>
+            &bull; <b>Admin:</b> Password <code>admin123</code><br>
+            &bull; <b>Employee:</b> ID <code>1</code> to <code>20</code> | Password <code>emp123</code>
         </div>
     </div>
 </body>

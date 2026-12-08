@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -18,7 +19,6 @@ public class PayrollController {
     @Autowired
     private PayrollService payrollService;
 
-    // --- LOGIN & LOGOUT ---
     @GetMapping("/")
     public String root(HttpSession session) {
         if (session.getAttribute("role") == null) {
@@ -26,14 +26,6 @@ public class PayrollController {
         }
         return "redirect:/dashboard";
     }
-    
-    @PostMapping("/history/clear")
-    public String clearHistory(HttpSession session) {
-        requireAdmin(session);
-        payrollService.clearSalaryHistory();
-        return "redirect:/history";
-    }
-
 
     @PostMapping("/login")
     public String login(@RequestParam("role") String role,
@@ -42,7 +34,7 @@ public class PayrollController {
                         HttpSession session) {
         if ("ADMIN".equals(role)) {
             if (!"admin123".equals(password)) {
-                throw new UnauthorizedAccessException("Invalid Admin password! (Hint: admin123)");
+                throw new UnauthorizedAccessException("Invalid Admin password!");
             }
             session.setAttribute("role", "ADMIN");
             session.setAttribute("userName", "HR Administrator");
@@ -65,7 +57,6 @@ public class PayrollController {
         return "redirect:/";
     }
 
-    // --- DASHBOARD ---
     @GetMapping("/dashboard")
     public String dashboard(HttpSession session, Model model) {
         String role = (String) session.getAttribute("role");
@@ -73,33 +64,43 @@ public class PayrollController {
 
         if ("ADMIN".equals(role)) {
             model.addAttribute("employees", payrollService.getAllEmployees());
+        } else {
+            int empId = (int) session.getAttribute("empId");
+            model.addAttribute("mySlips", payrollService.getEmployeeHistory(empId));
         }
         return "index";
     }
 
-    // --- GENERATE SINGLE SALARY ---
     @PostMapping("/viewSalary")
-    public String viewSalary(@RequestParam("empId") int empId,
-                             @RequestParam("payMonth") String payMonth,
-                             @RequestParam(value = "unpaidLeaves", defaultValue = "0") int unpaidLeaves,
-                             @RequestParam(value = "bonus", defaultValue = "0") double bonus,
-                             HttpSession session, Model model) {
-        String role = (String) session.getAttribute("role");
-        if (role == null) return "redirect:/";
-
-        if ("EMPLOYEE".equals(role)) {
-            int loggedInId = (int) session.getAttribute("empId");
-            if (loggedInId != empId) {
-                throw new UnauthorizedAccessException("Security Violation: Employees can only generate/view their own payslip!");
-            }
-        }
-
+    public String generateSingleSalary(@RequestParam("empId") int empId,
+                                       @RequestParam("payMonth") String payMonth,
+                                       @RequestParam(value = "unpaidLeaves", defaultValue = "0") int unpaidLeaves,
+                                       @RequestParam(value = "bonus", defaultValue = "0") double bonus,
+                                       HttpSession session, Model model) {
+        requireAdmin(session);
         SalarySlip slip = payrollService.generatePayroll(empId, payMonth, unpaidLeaves, bonus);
         model.addAttribute("slip", slip);
         return "salary";
     }
 
-    // --- BATCH PAYROLL (ADMIN ONLY) ---
+    @GetMapping("/slip/{slipId}")
+    public String viewSavedSlip(@PathVariable("slipId") int slipId, HttpSession session, Model model) {
+        String role = (String) session.getAttribute("role");
+        if (role == null) return "redirect:/";
+
+        SalarySlip slip = payrollService.getSlipById(slipId);
+
+        if ("EMPLOYEE".equals(role)) {
+            int loggedInId = (int) session.getAttribute("empId");
+            if (slip.getEmpId() != loggedInId) {
+                throw new UnauthorizedAccessException("Access Denied: You can only view your own salary slips.");
+            }
+        }
+
+        model.addAttribute("slip", slip);
+        return "salary";
+    }
+
     @PostMapping("/batchPayroll")
     public String batchPayroll(@RequestParam("payMonth") String payMonth, HttpSession session, Model model) {
         requireAdmin(session);
@@ -109,7 +110,6 @@ public class PayrollController {
         return "index";
     }
 
-    // --- EMPLOYEE DIRECTORY & CRUD (ADMIN ONLY) ---
     @GetMapping("/employees")
     public String viewEmployees(HttpSession session, Model model) {
         requireAdmin(session);
@@ -134,7 +134,6 @@ public class PayrollController {
         return "redirect:/employees";
     }
 
-    // --- PAYROLL HISTORY ---
     @GetMapping("/history")
     public String viewHistory(HttpSession session, Model model) {
         String role = (String) session.getAttribute("role");
@@ -149,9 +148,16 @@ public class PayrollController {
         return "history";
     }
 
+    @PostMapping("/history/clear")
+    public String clearHistory(HttpSession session) {
+        requireAdmin(session);
+        payrollService.clearSalaryHistory();
+        return "redirect:/history";
+    }
+
     private void requireAdmin(HttpSession session) {
         if (!"ADMIN".equals(session.getAttribute("role"))) {
-            throw new UnauthorizedAccessException("Only HR Administrators can access this feature.");
+            throw new UnauthorizedAccessException("Access Denied: Only HR Administrators can perform this action.");
         }
     }
 }

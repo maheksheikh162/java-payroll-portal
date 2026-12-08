@@ -26,12 +26,6 @@ public class PayrollRepository {
         emp.setPassword(rs.getString("password"));
         return emp;
     };
-    
-    public void clearAllSalarySlips() {
-        jdbcTemplate.update("DELETE FROM salary_slips");
-        jdbcTemplate.execute("ALTER TABLE salary_slips AUTO_INCREMENT = 1");
-    }
-
 
     private final RowMapper<SalarySlip> slipMapper = (rs, rowNum) -> {
         SalarySlip slip = new SalarySlip();
@@ -91,11 +85,25 @@ public class PayrollRepository {
                 s.getPf(), s.getTax(), s.getLeaveDeduction(), s.getNetSalary());
     }
 
+    public SalarySlip getSalarySlipById(int slipId) {
+        String sql = "SELECT * FROM salary_slips WHERE slip_id = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, slipMapper, slipId);
+        } catch (EmptyResultDataAccessException e) {
+            throw new EmployeeNotFoundException("Salary slip #" + slipId + " not found.");
+        }
+    }
+
     public List<SalarySlip> getAllSalarySlips() {
         return jdbcTemplate.query("SELECT * FROM salary_slips ORDER BY generated_date DESC", slipMapper);
     }
 
     public List<SalarySlip> getSalarySlipsByEmployee(int empId) {
         return jdbcTemplate.query("SELECT * FROM salary_slips WHERE emp_id = ? ORDER BY generated_date DESC", slipMapper, empId);
+    }
+
+    public void clearAllSalarySlips() {
+        jdbcTemplate.update("DELETE FROM salary_slips");
+        jdbcTemplate.execute("ALTER TABLE salary_slips AUTO_INCREMENT = 1");
     }
 }

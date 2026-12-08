@@ -23,11 +23,6 @@ public class PayrollService {
         }
         return emp;
     }
-    
-    public void clearSalaryHistory() {
-        repository.clearAllSalarySlips();
-    }
-
 
     public SalarySlip generatePayroll(int empId, String payMonth, int unpaidLeaves, double bonus) {
         if (unpaidLeaves < 0 || unpaidLeaves > 30) {
@@ -110,11 +105,19 @@ public class PayrollService {
         repository.deleteEmployee(empId);
     }
 
+    public SalarySlip getSlipById(int slipId) {
+        return repository.getSalarySlipById(slipId);
+    }
+
     public List<SalarySlip> getAllHistory() {
         return repository.getAllSalarySlips();
     }
 
     public List<SalarySlip> getEmployeeHistory(int empId) {
         return repository.getSalarySlipsByEmployee(empId);
+    }
+
+    public void clearSalaryHistory() {
+        repository.clearAllSalarySlips();
     }
 }

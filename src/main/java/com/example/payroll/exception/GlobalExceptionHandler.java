@@ -11,7 +11,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(EmployeeNotFoundException.class)
     public String handleNotFound(EmployeeNotFoundException ex, Model model) {
-        model.addAttribute("errorTitle", "Employee Not Found");
+        model.addAttribute("errorTitle", "Employee / Record Not Found");
         model.addAttribute("errorMessage", ex.getMessage());
         return "error";
     }
